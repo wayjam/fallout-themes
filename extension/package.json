@@ -25,12 +25,12 @@
   "contributes": {
     "themes": [
       {
-        "label": "Fallout TV: Vault 33 Dark",
+        "label": "Fallout: Vault 33 Dark",
         "uiTheme": "vs-dark",
         "path": "./themes/fallout-vault-33-dark-color-theme.json"
       },
       {
-        "label": "Fallout TV: Vault 33 Light",
+        "label": "Fallout: Vault 33 Light",
         "uiTheme": "vs",
         "path": "./themes/fallout-vault-33-light-color-theme.json"
       },

@@ -5,7 +5,7 @@ as an Open VSX theme extension for VS Code-compatible editors:
 
 | Theme | Id | Look |
 | --- | --- | --- |
-| Fallout TV: Vault 33 | `fallout-vault-33` | Vault-tec blue steel with Vault 33 gold |
+| Fallout: Vault 33 | `fallout-vault-33` | Vault-tec blue steel with Vault 33 gold |
 | Fallout: Wasteland Pip-Boy | `fallout-wasteland` | Pip-Boy green phosphor on wasteland black |
 
 Each theme is one JSON file in the T3 Code themes folder format (top-level `canvas` and
@@ -22,7 +22,7 @@ cp themes/fallout-vault-33/theme.json ~/.t3/userdata/themes/fallout-vault-33.jso
 cp themes/fallout-wasteland/theme.json ~/.t3/userdata/themes/fallout-wasteland.json
 ```
 
-Then choose **Fallout TV: Vault 33** or **Fallout: Wasteland Pip-Boy** in
+Then choose **Fallout: Vault 33** or **Fallout: Wasteland Pip-Boy** in
 **Settings → Appearance**, or ask an agent in T3 Code to switch, e.g.
 "switch to the fallout-wasteland theme". On Windows the folder is
 `%USERPROFILE%\.t3\userdata\themes\`.

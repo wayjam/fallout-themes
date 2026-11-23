@@ -3,7 +3,7 @@
 Color themes for T3 Code and other editors that read the [Open VSX](https://open-vsx.org)
 theme catalog.
 
-- **Fallout TV: Vault 33** — Vault-tec petrol blue, teal bulkheads, Vault 33 gold, in dark and light.
+- **Fallout: Vault 33** — Vault-tec petrol blue, teal bulkheads, Vault 33 gold, in dark and light.
 - **Fallout: Wasteland Pip-Boy** — Pip-Boy green phosphor on wasteland black, plus a parchment light mode.
 
 These packages carry the palette only. T3 Code's marketplace importer reads VS Code color
