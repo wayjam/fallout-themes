@@ -1,0 +1,55 @@
+name: publish
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.repository == 'wayjam/fallout-themes'
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Validate T3 Code themes
+        run: npm run validate
+
+      - name: Build VS Code themes for the extension
+        run: npm run build
+
+      - name: Verify version matches the release tag
+        run: |
+          VERSION=$(node -p "require('./extension/package.json').version")
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            EXPECTED="${{ github.event.release.tag_name }}"
+          else
+            EXPECTED="v$VERSION"
+            git rev-parse --verify "refs/tags/$EXPECTED"
+          fi
+          if [ "v$VERSION" != "$EXPECTED" ]; then
+            echo "extension/package.json is $VERSION but the release is $EXPECTED" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Package VSIX
+        run: npm run package:vsix
+
+      - name: Publish to Open VSX
+        run: npx --yes ovsx publish "dist/wayjam.fallout-themes-$VERSION.vsix" -p "$OVSX_PAT"
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Output
+        run: echo "Published wayjam.fallout-themes@$VERSION to https://open-vsx.org/extension/wayjam/fallout-themes"

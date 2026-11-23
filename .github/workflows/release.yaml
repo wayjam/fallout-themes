@@ -1,0 +1,82 @@
+name: release
+
+run-name: Release ${{ inputs.semver }}/${{ inputs.custom_version }} by @${{ github.actor }} ${{ inputs.dry_run && '(dry run)' || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      semver:
+        type: choice
+        description: Which version do you want to increment?
+        options:
+          - patch
+          - minor
+          - major
+        required: true
+      custom_version:
+        description: Manual version (optional, for example 1.0.0)
+        type: string
+        required: false
+      dry_run:
+        description: Dry run?
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Validate T3 Code themes
+        run: npm run validate
+
+      - name: Calc version
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v6.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          default_bump: ${{ inputs.semver }}
+          custom_tag: ${{ inputs.custom_version }}
+          dry_run: "true"
+
+      - name: Bump version and push tag
+        if: inputs.dry_run == false
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          cd extension
+          npm version "${{ steps.tag_version.outputs.new_version }}" --no-git-tag-version
+          cd ..
+
+          git add extension/package.json
+          git commit -m "release: bump version to ${{ steps.tag_version.outputs.new_tag }}"
+          git push
+
+          git tag "${{ steps.tag_version.outputs.new_tag }}"
+          git push origin "${{ steps.tag_version.outputs.new_tag }}"
+
+      - name: Create a GitHub release
+        if: inputs.dry_run == false
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ steps.tag_version.outputs.new_tag }}
+          name: ${{ steps.tag_version.outputs.new_tag }}
+          body: ${{ steps.tag_version.outputs.changelog }}
+          draft: ${{ inputs.dry_run }}
+
+      - name: Dispatch Open VSX publish
+        if: inputs.dry_run == false
+        uses: benc-uk/workflow-dispatch@v1
+        with:
+          workflow: publish.yaml

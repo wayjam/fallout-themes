@@ -1,0 +1,13 @@
+{
+  "name": "fallout-themes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "build": "node tools/build-extension.mjs",
+    "package:vsix": "node tools/package-extension.mjs",
+    "test": "npm run validate && npm run build && npm run package:vsix"
+  }
+}

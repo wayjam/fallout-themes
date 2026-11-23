@@ -1,0 +1,5 @@
+.vscodeignore
+!README.md
+!LICENSE
+!package.json
+!themes/**
