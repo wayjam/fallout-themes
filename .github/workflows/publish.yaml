@@ -22,15 +22,15 @@ jobs:
         with:
           node-version: 24
 
-      - name: Validate T3 Code themes
+      - name: Validate palettes and generated themes
         run: npm run validate
 
-      - name: Build VS Code themes for the extension
+      - name: Build targets
         run: npm run build
 
       - name: Verify version matches the release tag
         run: |
-          VERSION=$(node -p "require('./extension/package.json').version")
+          VERSION=$(node -p "require('./targets/vscode/package.json').version")
           if [ "$GITHUB_EVENT_NAME" = "release" ]; then
             EXPECTED="${{ github.event.release.tag_name }}"
           else
@@ -38,7 +38,7 @@ jobs:
             git rev-parse --verify "refs/tags/$EXPECTED"
           fi
           if [ "v$VERSION" != "$EXPECTED" ]; then
-            echo "extension/package.json is $VERSION but the release is $EXPECTED" >&2
+            echo "targets/vscode/package.json is $VERSION but the release is $EXPECTED" >&2
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"

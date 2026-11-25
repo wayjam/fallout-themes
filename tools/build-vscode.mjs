@@ -1,20 +1,19 @@
 #!/usr/bin/env node
-// Generates VS Code color themes from the T3 Code themes in themes/<id>/theme.json.
+// Generates VS Code color themes from the neutral palettes in source/<id>/palette.json.
 // T3 Code imports Open VSX extensions by reading contributes.themes, so a publishable
-// package needs standard VS Code theme files. Custom T3 CSS cannot travel through a
+// package needs standard VS Code theme files. Custom CSS cannot travel through a
 // VS Code theme; only the palette does.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { pickOn } from "./lib/color.mjs";
+import { loadSource, targetsDir, themeIds, themeVariants } from "./lib/themes.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const themesDir = join(root, "themes");
-const extensionDir = join(root, "extension");
+const extensionDir = join(targetsDir, "vscode");
 const outDir = join(extensionDir, "themes");
 const manifestPath = join(extensionDir, "package.json");
 
-/** T3 Code color roles mapped onto the VS Code workbench keys T3's importer reads. */
+/** Palette roles mapped onto the VS Code workbench keys T3's importer reads. */
 function workbenchColors(palette) {
   const role = (...names) => names.map((name) => palette[name]).find(Boolean);
   const accent = role("accent");
@@ -75,27 +74,6 @@ function workbenchColors(palette) {
   };
 }
 
-function channel(hex, offset) {
-  return parseInt(hex.slice(offset, offset + 2), 16) / 255;
-}
-
-function relativeLuminance(hex) {
-  const linear = [channel(hex, 1), channel(hex, 3), channel(hex, 5)].map((value) =>
-    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-}
-
-function contrastRatio(a, b) {
-  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
-}
-
-/** First role that stays readable on the code background; text is the last resort. */
-function pickOn(background, ...colors) {
-  return colors.find((color) => color && contrastRatio(color, background) >= 4.5);
-}
-
 function tokenColors(palette) {
   const background = palette.codeBackground ?? palette.canvas;
   const pick = (...colors) => pickOn(background, ...colors);
@@ -124,7 +102,7 @@ function tokenColors(palette) {
   ];
 }
 
-function vscodeTheme({ id, label, type, palette }) {
+function vscodeTheme({ label, type, palette }) {
   return {
     $schema: "vscode://schemas/color-theme",
     name: label,
@@ -134,63 +112,30 @@ function vscodeTheme({ id, label, type, palette }) {
   };
 }
 
-function slug(value) {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
-
-const ids = readdirSync(themesDir, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
-
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const generated = [];
 
-for (const id of ids) {
-  const themePath = join(themesDir, id, "theme.json");
-  if (!existsSync(themePath)) throw new Error(`${id}: missing theme.json`);
-  const theme = JSON.parse(readFileSync(themePath, "utf8"));
+for (const id of themeIds()) {
+  const { palette } = loadSource(id);
 
-  const variants = [
-    {
-      key: "dark",
-      type: "dark",
-      uiTheme: "vs-dark",
-      palette: { ...theme.colors, canvas: theme.canvas, accent: theme.accent },
-      label: `${theme.name} Dark`,
-    },
-  ];
-  if (theme.variants?.light) {
-    variants.push({ key: "light", type: "light", uiTheme: "vs", palette: theme.variants.light, label: `${theme.name} Light` });
-  }
-
-  for (const variant of variants) {
-    const file = `${id}-${variant.key}-color-theme.json`;
-    writeFileSync(join(outDir, file), `${JSON.stringify(vscodeTheme({ id, label: variant.label, type: variant.type, palette: variant.palette }), null, 2)}\n`);
-    generated.push({
-      label: variant.label,
-      uiTheme: variant.uiTheme,
-      path: `./themes/${file}`,
-      _id: id,
-      _key: variant.key,
-    });
+  for (const variant of themeVariants(id, palette)) {
+    const label = `${palette.name} ${variant.type === "dark" ? "Dark" : "Light"}`;
+    const file = `${id}-${variant.type}-color-theme.json`;
+    const uiTheme = variant.type === "dark" ? "vs-dark" : "vs";
+    writeFileSync(join(outDir, file), `${JSON.stringify(vscodeTheme({ label, type: variant.type, palette: variant.palette }), null, 2)}\n`);
+    generated.push({ label, uiTheme, path: `./themes/${file}`, file });
   }
 }
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-const contributed = generated.map(({ _id, _key, ...entry }) => entry);
-manifest.contributes.themes = contributed;
+manifest.contributes.themes = generated.map(({ file, ...entry }) => entry);
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
 for (const entry of generated) {
   if (!existsSync(join(extensionDir, entry.path))) throw new Error(`manifest references missing ${entry.path}`);
 }
 
-console.log(`generated ${generated.length} VS Code themes:`);
+console.log(`generated ${generated.length} VS Code themes in targets/vscode/themes:`);
 for (const entry of generated) console.log(`  ${entry.label}  (${entry.uiTheme})  ${entry.path}`);

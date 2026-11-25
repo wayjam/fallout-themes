@@ -1,25 +1,45 @@
 # Fallout themes
 
-Two Fallout color themes for [T3 Code](https://t3.codes) on web and desktop, also packaged
-as an Open VSX theme extension for VS Code-compatible editors:
+Two Fallout color themes for [T3 Code](https://t3.codes), for VS Code-compatible editors
+through the Open VSX theme catalog, and for [Paseo](https://paseo.sh):
 
 | Theme | Id | Look |
 | --- | --- | --- |
 | Fallout: Vault 33 | `fallout-vault-33` | Vault-tec blue steel with Vault 33 gold |
 | Fallout: Wasteland Pip-Boy | `fallout-wasteland` | Pip-Boy green phosphor on wasteland black |
 
-Each theme is one JSON file in the T3 Code themes folder format (top-level `canvas` and
-`accent`, palette derived by T3 Code, plus explicit `colors` overrides, a light `variants`
-palette, and custom CSS).
+Each theme has a dark base and a light variant.
 
-## Install
+## Repository layout
+
+```
+source/<id>/palette.json    source of truth: neutral palette, no app-specific fields
+source/<id>/effects.css     T3 Code custom CSS for this theme
+targets/t3/<id>.json        generated T3 Code theme (palette + CSS)
+targets/vscode/             Open VSX extension; themes/*.json are generated
+targets/paseo/              Paseo plugin; index.client.tsx is generated
+tools/                      validation and one builder per target
+dist/                       packaged VSIX output
+```
+
+`palette.json` is platform-neutral: `name`, `appearance`, a flat map of 61 color roles
+(including `canvas` and `accent`), and an optional `variants.light` palette. It is the only
+hand-edited color source. `effects.css` is the only hand-edited CSS and is T3-specific.
+A color change happens once in `palette.json`; every target is rebuilt from it.
+
+Each target adds its own envelope: T3 Code gets the `version`/`canvas`/`accent`/`css`
+fields it expects in `~/.t3/userdata/themes/<id>.json`, VS Code gets workbench keys and
+token scopes, and Paseo gets `client.addTheme()` calls.
+
+## T3 Code
 
 T3 Code watches the themes folder and picks the file up by itself.
 
 ```sh
+npm run build
 mkdir -p ~/.t3/userdata/themes
-cp themes/fallout-vault-33/theme.json ~/.t3/userdata/themes/fallout-vault-33.json
-cp themes/fallout-wasteland/theme.json ~/.t3/userdata/themes/fallout-wasteland.json
+cp targets/t3/fallout-vault-33.json ~/.t3/userdata/themes/
+cp targets/t3/fallout-wasteland.json ~/.t3/userdata/themes/
 ```
 
 Then choose **Fallout: Vault 33** or **Fallout: Wasteland Pip-Boy** in
@@ -30,25 +50,37 @@ Then choose **Fallout: Vault 33** or **Fallout: Wasteland Pip-Boy** in
 To go back, select any built-in theme (`t3-code`, `t3-chat`, `grove`, `ocean`, `ember`,
 `iris`) or remove the copied file.
 
-## Validate
+## Validate and build
 
 ```sh
-npm run validate
+npm run validate     # source schema + T3 Code rules + generated files are current
+npm run build        # targets/t3/*.json + targets/vscode/themes/*.json + targets/paseo/index.client.tsx
+npm run build:t3     # T3 Code themes only
+npm run build:vscode # VS Code themes only
+npm run build:paseo  # Paseo plugin only
+npm run package:vsix # dist/wayjam.fallout-themes-<version>.vsix
+npm test             # validate + build + package
 ```
 
-`tools/validate.mjs` reimplements the checks the T3 Code server (0.1.11) applies before it
-publishes a theme file. It is worth running before committing: **T3 Code silently drops a
-file that breaks these rules.** It checks:
+`tools/validate.mjs` checks two layers:
 
-- theme id from the folder name: `^[a-z0-9][a-z0-9-]{0,47}$`, not `system`/`light`/`dark`,
-  not a built-in or a legacy alias, not the mobile-only `t3-code`
-- file size, JSON shape, `name` (≤48 chars), required `appearance`
-- `canvas`/`accent` as `#rgb` or `#rrggbb`, 1–64 character color role names and values
-- `variants` limited to `light` and `dark`
-- `css` ≤100,000 characters, no `@import`, `image-set()`, `src()`, and `url()` only with
-  `data:` or `#id`
-- at least one palette source (`canvas`+`accent` or non-empty `colors`)
-- optional background image beside the theme ≤16 MB, not a symlink
+- **Source**: folder id `^[a-z0-9][a-z0-9-]{0,47}$`, not `system`/`light`/`dark`, not a
+  built-in or legacy alias, not the mobile-only `t3-code`; `name` (≤48 chars),
+  `appearance`, hex color roles (1–64 character names, values, no `var()`), required
+  `colors.canvas` and `colors.accent`, `variants` limited to `light` and `dark`,
+  `effects.css` ≤100,000 characters with no `@import`, `image-set()`, `src()`, and
+  `url()` only with `data:` or `#id`
+- **Generated T3 file**: the rules the T3 Code server (0.1.11) applies before publishing a
+  theme, plus a byte comparison against a fresh render of the source. It is worth running
+  before committing: **T3 Code silently drops a file that breaks these rules.**
+
+An optional background image (`source/<id>/<id>.jpg`, `.png`, `.webp`, ≤16 MB, not a
+symlink) is copied next to the generated T3 theme. CSS reaches it with
+`var(--theme-background-image)`.
+
+To change a theme, edit `source/<id>/palette.json` or `source/<id>/effects.css`, run
+`npm run build`, and commit both the source and the regenerated `targets/t3` /
+`targets/paseo/index.client.tsx` files.
 
 ## Open VSX package
 
@@ -57,17 +89,12 @@ The theme search inside T3 Code queries the Open VSX marketplace
 it, so the repo also builds an Open VSX extension:
 
 ```
-extension/                 VS Code theme extension (publisher wayjam, name fallout-themes)
-  package.json             manifest; contributes.themes is generated
+targets/vscode/                 VS Code theme extension (publisher wayjam, name fallout-themes)
+  package.json                  manifest; contributes.themes is generated
   README.md, LICENSE
-tools/build-extension.mjs  T3 theme -> VS Code color themes (dark + light variants)
-tools/package-extension.mjs  packages dist/wayjam.fallout-themes-<version>.vsix
-```
-
-```sh
-npm run build        # writes extension/themes/*.json and the manifest entries
-npm run package:vsix # runs vsce, writes dist/wayjam.fallout-themes-<version>.vsix
-npm test             # validate + build + package
+  themes/                       generated VS Code color themes (dark + light)
+tools/build-vscode.mjs          palette -> VS Code color themes
+tools/package-vsix.mjs          packages dist/wayjam.fallout-themes-<version>.vsix
 ```
 
 T3 Code imports a marketplace theme by reading `contributes.themes` and converting the VS
@@ -75,17 +102,41 @@ Code workbench colors back into a T3 palette. **Custom T3 CSS does not travel th
 Code theme**, so the marketplace version carries the palette only; copy the JSON files above
 if you want the scanlines and CRT effects.
 
-### CI and release
+## Paseo plugin
 
-`.github/workflows/test.yaml` validates the T3 themes, generates the VS Code themes, and
-packages the VSIX on every push and pull request.
+Paseo themes are contributed by plugin code (`client.addTheme`), not by a theme file, so
+this target is a plugin package:
+
+```
+targets/paseo/
+  paseo-plugin.json             plugin manifest
+  index.client.tsx              generated addTheme() calls, one per theme variant
+  OVERVIEW.md, README.md, LICENSE
+```
+
+```sh
+npm run build:paseo
+paseo plugin install ./targets/paseo
+```
+
+The two themes appear under **Settings → Appearance** as `Fallout: Vault 33`,
+`Fallout: Vault 33 Light`, `Fallout: Wasteland Pip-Boy`, and
+`Fallout: Wasteland Pip-Boy Light`. Paseo expands the palette into its full token set, so
+panels, menus, diffs, status colors, and the terminal follow the theme; the custom CSS
+does not. Plugins are trusted, unsandboxed code and must be enabled on the daemon.
+
+## CI and release
+
+`.github/workflows/test.yaml` validates the palettes, builds all three targets, checks the
+committed T3 themes and Paseo plugin are current, and packages the VSIX on every push and
+pull request.
 
 `.github/workflows/release.yaml` (manual **Release** workflow) bumps
-`extension/package.json`, commits, tags `vX.Y.Z`, creates a GitHub release, and dispatches
-`publish.yaml`.
+`targets/vscode/package.json`, commits, tags `vX.Y.Z`, creates a GitHub release, and
+dispatches `publish.yaml`.
 
 `.github/workflows/publish.yaml` runs on a published release or manually, verifies the tag
-matches `extension/package.json`, packages the VSIX, and publishes with `ovsx`:
+matches `targets/vscode/package.json`, packages the VSIX, and publishes with `ovsx`:
 
 ```sh
 npx --yes ovsx publish dist/wayjam.fallout-themes-<version>.vsix -p "$OVSX_PAT"
@@ -97,7 +148,7 @@ One-time setup before the first release:
    account you use on open-vsx.org.
 2. Log in to <https://open-vsx.org>, open your profile, and sign the Publisher Agreement.
 3. Generate an access token at <https://open-vsx.org/user-settings/tokens>.
-4. Create the namespace that matches `publisher` in `extension/package.json`:
+4. Create the namespace that matches `publisher` in `targets/vscode/package.json`:
 
    ```sh
    npx --yes ovsx create-namespace wayjam -p "$OVSX_PAT"
@@ -107,10 +158,6 @@ One-time setup before the first release:
    variables → Actions**.
 6. Run the **release** workflow; the published extension appears at
    <https://open-vsx.org/extension/wayjam/fallout-themes>.
-
-Checking availability first: `https://open-vsx.org/api/wayjam` returns 404 until the
-namespace exists, and both it and `wayjam.fallout-themes` currently return 404, so the id is
-free.
 
 ## License
 

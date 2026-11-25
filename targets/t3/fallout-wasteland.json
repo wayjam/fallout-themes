@@ -2,7 +2,7 @@
   "version": 1,
   "name": "Fallout: Wasteland Pip-Boy",
   "appearance": "dark",
-  "canvas": "#070B07",
+  "canvas": "#090E0A",
   "accent": "#56B870",
   "colors": {
     "canvas": "#090E0A",

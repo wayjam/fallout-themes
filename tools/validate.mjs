@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// Validates themes/<id>/theme.json against the rules the installed T3 Code server
-// (0.1.11) applies when it publishes ~/.t3/userdata/themes/<id>.json.
+// Validates the neutral palettes in source/<id>/ and the T3 Code themes they
+// generate in targets/t3/. The T3 checks mirror what the installed T3 Code
+// server (0.1.11) applies when it publishes ~/.t3/userdata/themes/<id>.json.
 // Source of truth: packages/shared theme schema + src/environmentTheme.ts in
 // the app bundle. T3 Code silently drops a file that breaks these rules.
 
-import { readFileSync, readdirSync, statSync, lstatSync } from "node:fs";
-import { join, basename } from "node:path";
+import { readFileSync, lstatSync } from "node:fs";
+import { join } from "node:path";
+import { loadSource, sourceDir, targetsDir, themeIds, t3Theme } from "./lib/themes.mjs";
 
-const THEMES_DIR = new URL("../themes/", import.meta.url).pathname;
-const FILE = "theme.json";
+const T3_DIR = join(targetsDir, "t3");
 
 const THEME_CSS_MAX_LENGTH = 100_000;
 // 6 bytes per CSS character (worst-case \uXXXX escaping) plus room for colors.
@@ -87,15 +88,98 @@ function checkColors(map, where, errors) {
   }
 }
 
-function validateTheme(id, file) {
-  const errors = [];
-  const warnings = [];
-
+function validateId(id, errors) {
   if (!THEME_ID.test(id)) {
     errors.push(`id "${id}": use lowercase letters, digits and hyphens, at most 48 characters`);
   } else if (RESERVED_THEME_IDS.has(id)) {
     errors.push(`id "${id}": reserved or built-in; T3 Code will not publish it`);
   }
+}
+
+/** The neutral palette source: name, appearance, a flat color map, light overrides, no app fields. */
+function validatePalette(id, palette, css) {
+  const errors = [];
+  const warnings = [];
+
+  validateId(id, errors);
+
+  if (!isPlainObject(palette)) {
+    errors.push("palette.json: must be a JSON object");
+    return { errors, warnings };
+  }
+
+  if (typeof palette.name !== "string" || palette.name.trim().length === 0) {
+    errors.push("name: required, non-empty string");
+  } else if (Array.from(palette.name.trim()).length > 48) {
+    errors.push("name: longer than 48 characters");
+  }
+
+  if (palette.appearance !== "light" && palette.appearance !== "dark") {
+    errors.push('appearance: required, "light" or "dark"');
+  }
+
+  checkColors(palette.colors, "colors", errors);
+  if (isPlainObject(palette.colors)) {
+    for (const role of ["canvas", "accent"]) {
+      if (!(role in palette.colors)) {
+        errors.push(`colors.${role}: required; every target reads it`);
+      } else if (!COLOR.test(palette.colors[role])) {
+        errors.push(`colors.${role}: must be #rgb or #rrggbb`);
+      }
+    }
+  }
+
+  if (palette.variants !== undefined) {
+    if (!isPlainObject(palette.variants)) {
+      errors.push("variants: must be an object");
+    } else {
+      for (const key of Object.keys(palette.variants)) {
+        if (key !== "light" && key !== "dark") warnings.push(`variants.${key}: unknown key`);
+      }
+      if (palette.variants.dark !== undefined) {
+        warnings.push("variants.dark: only the T3 target keeps it; VS Code and Paseo build from colors plus variants.light");
+      }
+      for (const mode of ["light", "dark"]) {
+        const variant = palette.variants[mode];
+        if (variant === undefined) continue;
+        checkColors(variant, `variants.${mode}`, errors);
+        if (!isPlainObject(variant)) continue;
+        for (const role of ["canvas", "accent"]) {
+          if (!(role in variant)) errors.push(`variants.${mode}.${role}: required; every target reads it`);
+        }
+        if (isPlainObject(palette.colors)) {
+          const missing = Object.keys(palette.colors).filter((role) => !(role in variant));
+          const extra = Object.keys(variant).filter((role) => !(role in palette.colors));
+          if (missing.length > 0) warnings.push(`variants.${mode}: missing ${missing.join(", ")}`);
+          if (extra.length > 0) warnings.push(`variants.${mode}: extra ${extra.join(", ")}`);
+        }
+      }
+    }
+  }
+
+  if (css !== undefined) {
+    if (Array.from(css).length > THEME_CSS_MAX_LENGTH) {
+      errors.push(`effects.css: longer than ${THEME_CSS_MAX_LENGTH} characters`);
+    }
+    if (cssLoadsRemoteFiles(css)) {
+      errors.push("effects.css: loads a file. Remove @import, image-set(), src(), and url() that is not data: or #id");
+    }
+  }
+
+  const known = new Set(["name", "appearance", "colors", "variants"]);
+  for (const key of Object.keys(palette)) {
+    if (!known.has(key)) warnings.push(`${key}: unknown source field`);
+  }
+
+  return { errors, warnings };
+}
+
+/** The rules T3 Code applies to a file in its userdata themes folder. */
+function validateT3(id, file) {
+  const errors = [];
+  const warnings = [];
+
+  validateId(id, errors);
 
   if (!isPlainObject(file)) {
     errors.push("file: must be a JSON object");
@@ -162,7 +246,7 @@ function validateTheme(id, file) {
 
 function findBackground(id) {
   for (const extension of BACKGROUND_EXTENSIONS) {
-    const path = join(THEMES_DIR, `${id}.${extension}`);
+    const path = join(sourceDir, id, `${id}.${extension}`);
     let info;
     try {
       info = lstatSync(path);
@@ -179,50 +263,70 @@ function findBackground(id) {
   return null;
 }
 
-const entries = readdirSync(THEMES_DIR, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
+const ids = themeIds();
 
 let failed = 0;
 let totalBytes = 0;
 
-if (entries.length > MAX_THEME_FILES) {
-  console.error(`FAIL  ${entries.length} themes: at most ${MAX_THEME_FILES} files are published`);
+if (ids.length > MAX_THEME_FILES) {
+  console.error(`FAIL  ${ids.length} themes: at most ${MAX_THEME_FILES} files are published`);
   failed += 1;
 }
 
-for (const id of entries) {
-  const themePath = join(THEMES_DIR, id, FILE);
-  let raw;
-  try {
-    raw = readFileSync(themePath, "utf8");
-  } catch {
-    console.error(`FAIL  ${id}: missing ${FILE}`);
-    failed += 1;
-    continue;
-  }
+if (ids.length === 0) {
+  console.error("FAIL  no palettes found under source/");
+  failed += 1;
+}
 
-  const bytes = Buffer.byteLength(raw);
-  totalBytes += bytes;
-  if (bytes > MAX_THEME_FILE_BYTES) {
-    console.error(`FAIL  ${id}: ${bytes} bytes, limit ${MAX_THEME_FILE_BYTES}`);
-    failed += 1;
-    continue;
-  }
+for (const id of ids) {
+  const errors = [];
+  const warnings = [];
 
-  let file;
+  let palette;
+  let cssSource;
   try {
-    file = JSON.parse(raw);
+    ({ palette, css: cssSource } = loadSource(id));
   } catch (error) {
-    console.error(`FAIL  ${id}: invalid JSON (${error.message})`);
+    console.error(`FAIL  ${id}: ${error.message}`);
     failed += 1;
     continue;
   }
 
-  const { errors, warnings } = validateTheme(id, file);
+  const sourceCheck = validatePalette(id, palette, cssSource);
+  errors.push(...sourceCheck.errors);
+  warnings.push(...sourceCheck.warnings);
+
   const background = findBackground(id);
-  if (background?.problem) errors.push(`background ${basename(background.path)} ${background.problem}`);
+  if (background?.problem) errors.push(`background ${background.path.split(".").pop()} ${background.problem}`);
+
+  let bytes = 0;
+  let css = 0;
+  try {
+    const raw = readFileSync(join(T3_DIR, `${id}.json`), "utf8");
+    bytes = Buffer.byteLength(raw);
+    totalBytes += bytes;
+
+    let expected;
+    try {
+      expected = `${JSON.stringify(t3Theme(palette, cssSource), null, 2)}\n`;
+    } catch {
+      expected = undefined; // the source errors above already explain why
+    }
+    if (expected !== undefined && raw !== expected) errors.push("targets/t3 is stale; run npm run build");
+
+    if (bytes > MAX_THEME_FILE_BYTES) {
+      errors.push(`generated file is ${bytes} bytes, limit ${MAX_THEME_FILE_BYTES}`);
+    } else {
+      const t3Check = validateT3(id, JSON.parse(raw));
+      errors.push(...t3Check.errors);
+      warnings.push(...t3Check.warnings);
+      css = Array.from(cssSource ?? "").length;
+    }
+  } catch (error) {
+    if (error.code === "ENOENT") errors.push("missing targets/t3 file; run npm run build");
+    else if (error instanceof SyntaxError) errors.push(`targets/t3 file is invalid JSON (${error.message})`);
+    else throw error;
+  }
 
   for (const warning of warnings) console.warn(`WARN  ${id}: ${warning}`);
 
@@ -234,8 +338,9 @@ for (const id of entries) {
   }
 
   console.log(
-    `PASS  ${id}  "${file.name}"  ${bytes.toLocaleString()} B  appearance=${file.appearance}` +
-      `  css=${file.css === undefined ? 0 : Array.from(file.css).length.toLocaleString()} chars` +
+    `PASS  ${id}  "${palette.name}"  ${bytes.toLocaleString()} B  appearance=${palette.appearance}` +
+      `  colors=${Object.keys(isPlainObject(palette.colors) ? palette.colors : {}).length}` +
+      `  css=${css.toLocaleString()} chars` +
       (background?.bytes ? `  background=${background.bytes.toLocaleString()} B` : ""),
   );
 }
@@ -245,14 +350,9 @@ if (totalBytes > MAX_THEME_TOTAL_BYTES) {
   failed += 1;
 }
 
-if (entries.length === 0) {
-  console.error("FAIL  no themes found under themes/");
-  failed += 1;
-}
-
 if (failed > 0) {
   console.error(`\n${failed} problem(s). T3 Code would silently drop the failing themes.`);
   process.exit(1);
 }
 
-console.log(`\n${entries.length} theme(s) valid.`);
+console.log(`\n${ids.length} theme(s) valid.`);

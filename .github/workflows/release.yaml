@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Validate T3 Code themes
+      - name: Validate palettes and generated themes
         run: npm run validate
 
       - name: Calc version
@@ -55,11 +55,11 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
 
-          cd extension
+          cd targets/vscode
           npm version "${{ steps.tag_version.outputs.new_version }}" --no-git-tag-version
-          cd ..
+          cd ../..
 
-          git add extension/package.json
+          git add targets/vscode/package.json
           git commit -m "release: bump version to ${{ steps.tag_version.outputs.new_tag }}"
           git push
 

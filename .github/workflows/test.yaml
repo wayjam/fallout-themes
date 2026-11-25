@@ -5,8 +5,8 @@ on:
     branches:
       - main
     paths:
-      - "themes/**"
-      - "extension/**"
+      - "source/**"
+      - "targets/**"
       - "tools/**"
       - "package.json"
       - ".github/workflows/test.yaml"
@@ -14,8 +14,8 @@ on:
     branches:
       - main
     paths:
-      - "themes/**"
-      - "extension/**"
+      - "source/**"
+      - "targets/**"
       - "tools/**"
       - "package.json"
       - ".github/workflows/test.yaml"
@@ -35,11 +35,14 @@ jobs:
         with:
           node-version: 24
 
-      - name: Validate T3 Code themes
+      - name: Validate palettes and generated themes
         run: npm run validate
 
-      - name: Build VS Code themes for the extension
+      - name: Build targets
         run: npm run build
+
+      - name: Check the generated targets are current
+        run: git diff --exit-code -- targets/t3 targets/paseo/index.client.tsx
 
       - name: Package VSIX
         run: npm run package:vsix
