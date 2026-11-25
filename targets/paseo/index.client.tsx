@@ -9,18 +9,13 @@ export default function contribute(client: PluginClientContext) {
     colors: {
       background: "#0D1821",
       foreground: "#F2ECE1",
-      raised: "#182E3D",
-      control: "#132430",
+      raised: "#132430",
+      control: "#182E3D",
       border: "#2B5673",
       accent: "#E5A93B",
       mutedForeground: "#8FB3C9",
       ring: "#E5A93B",
-      sidebar: "#101E29",
-      sidebarHover: "#1C3547",
-      sidebarSelected: "#1B3D54",
-      surface3: "#1E394B",
-      surface4: "#11202C",
-      foregroundExtraMuted: "#749FB8"
+      sidebar: "#101E29"
     }
   });
 
@@ -31,18 +26,13 @@ export default function contribute(client: PluginClientContext) {
     colors: {
       background: "#EFE9DA",
       foreground: "#16222E",
-      raised: "#FCF9F2",
-      control: "#F7F3E8",
+      raised: "#F7F3E8",
+      control: "#FCF9F2",
       border: "#B8AC92",
       accent: "#1B5E8A",
       mutedForeground: "#455869",
       ring: "#1B5E8A",
-      sidebar: "#E4DCC8",
-      sidebarHover: "#D9CEB4",
-      sidebarSelected: "#F7F2E4",
-      surface3: "#FFFFFF",
-      surface4: "#E4DCC8",
-      foregroundExtraMuted: "#566878"
+      sidebar: "#E4DCC8"
     }
   });
 
@@ -53,18 +43,13 @@ export default function contribute(client: PluginClientContext) {
     colors: {
       background: "#090E0A",
       foreground: "#D4ECD8",
-      raised: "#142016",
-      control: "#101911",
+      raised: "#101911",
+      control: "#142016",
       border: "#26522E",
       accent: "#56B870",
       mutedForeground: "#84B58D",
       ring: "#FFB642",
-      sidebar: "#080D09",
-      sidebarHover: "#132415",
-      sidebarSelected: "#172E1A",
-      surface3: "#18261A",
-      surface4: "#0B120C",
-      foregroundExtraMuted: "#5FA36E"
+      sidebar: "#080D09"
     }
   });
 
@@ -75,18 +60,13 @@ export default function contribute(client: PluginClientContext) {
     colors: {
       background: "#EFE8D8",
       foreground: "#221D17",
-      raised: "#FDFBF3",
-      control: "#FAF6EB",
+      raised: "#FAF6EB",
+      control: "#FDFBF3",
       border: "#B5A88E",
       accent: "#2F4F34",
       mutedForeground: "#574A3A",
       ring: "#2F4F34",
-      sidebar: "#E5DDC8",
-      sidebarHover: "#DDD3BA",
-      sidebarSelected: "#F2EBDA",
-      surface3: "#FFFDF8",
-      surface4: "#E6DEC9",
-      foregroundExtraMuted: "#695B46"
+      sidebar: "#E5DDC8"
     }
   });
 

@@ -12,26 +12,23 @@ const outFile = join(targetsDir, "paseo", "index.client.tsx");
 const THEME_ID = /^[a-z][a-z0-9-]*$/;
 
 /**
- * Palette roles to the colors Paseo accepts. Paseo derives surfaces, status
- * colors, diffs and the terminal from these, so only the primary roles are sent.
+ * Palette roles to the colors Paseo accepts. Only the required roles and an
+ * explicit sidebar are sent: Paseo derives surface3/surface4, sidebar states and
+ * tertiary text from them, keeping its surface ramp coherent. `raised` sits
+ * closer to the background than `control`, matching Paseo's built-in themes.
  */
 function paseoColors(palette) {
   const role = (...names) => names.map((name) => palette[name]).find(Boolean);
   return {
     background: role("canvas"),
     foreground: role("text"),
-    raised: role("surfaceRaised", "surface", "chrome"),
-    control: role("surface", "input", "surfaceRaised"),
+    raised: role("surface", "surfaceRaised", "chrome"),
+    control: role("surfaceRaised", "surface", "input"),
     border: role("border", "sidebarBorder", "toolbarBorder"),
     accent: role("accent"),
     mutedForeground: role("textMuted", "sidebarMutedForeground", "muted"),
     ring: role("focus", "accent"),
     sidebar: role("sidebar", "chrome"),
-    sidebarHover: role("sidebarRowHover", "accentSurface"),
-    sidebarSelected: role("sidebarRowSelected", "accentSurface"),
-    surface3: role("surfaceOverlay", "surfaceRaised"),
-    surface4: role("chrome", "toolbar", "surfaceOverlay"),
-    foregroundExtraMuted: role("placeholder", "iconMuted", "sidebarMutedForeground"),
   };
 }
 
