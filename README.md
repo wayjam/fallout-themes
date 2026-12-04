@@ -1,7 +1,7 @@
 # Fallout themes
 
-Two Fallout color themes for [T3 Code](https://t3.codes), for VS Code-compatible editors
-through the Open VSX theme catalog, and for [Paseo](https://paseo.sh):
+Two Fallout color themes for [T3 Code](https://t3.codes) and for VS Code-compatible editors
+through the Open VSX theme catalog:
 
 | Theme | Id | Look |
 | --- | --- | --- |
@@ -17,7 +17,6 @@ source/<id>/palette.json    source of truth: neutral palette, no app-specific fi
 source/<id>/effects.css     T3 Code custom CSS for this theme
 targets/t3/<id>.json        generated T3 Code theme (palette + CSS)
 targets/vscode/             Open VSX extension; themes/*.json are generated
-targets/paseo/              Paseo plugin; index.client.tsx is generated
 tools/                      validation and one builder per target
 dist/                       packaged VSIX output
 ```
@@ -28,8 +27,8 @@ hand-edited color source. `effects.css` is the only hand-edited CSS and is T3-sp
 A color change happens once in `palette.json`; every target is rebuilt from it.
 
 Each target adds its own envelope: T3 Code gets the `version`/`canvas`/`accent`/`css`
-fields it expects in `~/.t3/userdata/themes/<id>.json`, VS Code gets workbench keys and
-token scopes, and Paseo gets `client.addTheme()` calls.
+fields it expects in `~/.t3/userdata/themes/<id>.json`, and VS Code gets workbench keys and
+token scopes.
 
 ## T3 Code
 
@@ -54,10 +53,9 @@ To go back, select any built-in theme (`t3-code`, `t3-chat`, `grove`, `ocean`, `
 
 ```sh
 npm run validate     # source schema + T3 Code rules + generated files are current
-npm run build        # targets/t3/*.json + targets/vscode/themes/*.json + targets/paseo/index.client.tsx
+npm run build        # targets/t3/*.json + targets/vscode/themes/*.json
 npm run build:t3     # T3 Code themes only
 npm run build:vscode # VS Code themes only
-npm run build:paseo  # Paseo plugin only
 npm run package:vsix # dist/wayjam.fallout-themes-<version>.vsix
 npm test             # validate + build + package
 ```
@@ -79,8 +77,7 @@ symlink) is copied next to the generated T3 theme. CSS reaches it with
 `var(--theme-background-image)`.
 
 To change a theme, edit `source/<id>/palette.json` or `source/<id>/effects.css`, run
-`npm run build`, and commit both the source and the regenerated `targets/t3` /
-`targets/paseo/index.client.tsx` files.
+`npm run build`, and commit both the source and the regenerated `targets/t3` files.
 
 ## Open VSX package
 
@@ -102,34 +99,10 @@ Code workbench colors back into a T3 palette. **Custom T3 CSS does not travel th
 Code theme**, so the marketplace version carries the palette only; copy the JSON files above
 if you want the scanlines and CRT effects.
 
-## Paseo plugin
-
-Paseo themes are contributed by plugin code (`client.addTheme`), not by a theme file, so
-this target is a plugin package:
-
-```
-targets/paseo/
-  paseo-plugin.json             plugin manifest
-  index.client.tsx              generated addTheme() calls, one per theme variant
-  OVERVIEW.md, README.md, LICENSE
-```
-
-```sh
-npm run build:paseo
-paseo plugin install ./targets/paseo
-```
-
-The two themes appear under **Settings → Appearance** as `Fallout: Vault 33`,
-`Fallout: Vault 33 Light`, `Fallout: Wasteland Pip-Boy`, and
-`Fallout: Wasteland Pip-Boy Light`. Paseo expands the palette into its full token set, so
-panels, menus, diffs, status colors, and the terminal follow the theme; the custom CSS
-does not. Plugins are trusted, unsandboxed code and must be enabled on the daemon.
-
 ## CI and release
 
-`.github/workflows/test.yaml` validates the palettes, builds all three targets, checks the
-committed T3 themes and Paseo plugin are current, and packages the VSIX on every push and
-pull request.
+`.github/workflows/test.yaml` validates the palettes, builds every target, checks the
+committed T3 themes are current, and packages the VSIX on every push and pull request.
 
 `.github/workflows/release.yaml` (manual **Release** workflow) bumps
 `targets/vscode/package.json`, commits, tags `vX.Y.Z`, creates a GitHub release, and

@@ -3,4 +3,3 @@
 
 import "./build-t3.mjs";
 import "./build-vscode.mjs";
-import "./build-paseo.mjs";

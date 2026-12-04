@@ -1,8 +1,0 @@
-{
-  "id": "fallout-themes",
-  "name": "Fallout Themes",
-  "media": [],
-  "requirements": {
-    "paseo": ">=0.17.4"
-  }
-}

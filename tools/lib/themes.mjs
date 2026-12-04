@@ -1,7 +1,6 @@
 // Loads the neutral palettes in source/<id>/, the single source of truth every
 // target builder reads. A palette knows nothing about a specific app; each
-// target adds its own envelope (T3 theme fields, VS Code workbench keys, Paseo
-// addTheme calls).
+// target adds its own envelope (T3 theme fields, VS Code workbench keys).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";

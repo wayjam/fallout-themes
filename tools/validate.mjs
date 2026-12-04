@@ -137,7 +137,7 @@ function validatePalette(id, palette, css) {
         if (key !== "light" && key !== "dark") warnings.push(`variants.${key}: unknown key`);
       }
       if (palette.variants.dark !== undefined) {
-        warnings.push("variants.dark: only the T3 target keeps it; VS Code and Paseo build from colors plus variants.light");
+        warnings.push("variants.dark: only the T3 target keeps it; VS Code builds from colors plus variants.light");
       }
       for (const mode of ["light", "dark"]) {
         const variant = palette.variants[mode];
