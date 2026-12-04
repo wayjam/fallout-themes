@@ -1,7 +1,8 @@
 # Fallout themes
 
-Two Fallout color themes for [T3 Code](https://t3.codes) and for VS Code-compatible editors
-through the Open VSX theme catalog:
+Two Fallout color themes for [T3 Code](https://t3.codes), for VS Code-compatible editors
+through the Open VSX theme catalog, and for the [Rex](https://www.superlogical.com/rex)
+terminal:
 
 | Theme | Id | Look |
 | --- | --- | --- |
@@ -17,6 +18,7 @@ source/<id>/palette.json    source of truth: neutral palette, no app-specific fi
 source/<id>/effects.css     T3 Code custom CSS for this theme
 targets/t3/<id>.json        generated T3 Code theme (palette + CSS)
 targets/vscode/             Open VSX extension; themes/*.json are generated
+targets/rex/<variant>.theme generated Ghostty-style terminal theme
 tools/                      validation and one builder per target
 dist/                       packaged VSIX output
 ```
@@ -27,8 +29,8 @@ hand-edited color source. `effects.css` is the only hand-edited CSS and is T3-sp
 A color change happens once in `palette.json`; every target is rebuilt from it.
 
 Each target adds its own envelope: T3 Code gets the `version`/`canvas`/`accent`/`css`
-fields it expects in `~/.t3/userdata/themes/<id>.json`, and VS Code gets workbench keys and
-token scopes.
+fields it expects in `~/.t3/userdata/themes/<id>.json`, VS Code gets workbench keys and
+token scopes, and Rex gets a terminal palette.
 
 ## T3 Code
 
@@ -53,9 +55,10 @@ To go back, select any built-in theme (`t3-code`, `t3-chat`, `grove`, `ocean`, `
 
 ```sh
 npm run validate     # source schema + T3 Code rules + generated files are current
-npm run build        # targets/t3/*.json + targets/vscode/themes/*.json
+npm run build        # every target: targets/t3, targets/vscode/themes, targets/rex
 npm run build:t3     # T3 Code themes only
 npm run build:vscode # VS Code themes only
+npm run build:rex    # Rex themes only
 npm run package:vsix # dist/wayjam.fallout-themes-<version>.vsix
 npm test             # validate + build + package
 ```
@@ -71,13 +74,15 @@ npm test             # validate + build + package
 - **Generated T3 file**: the rules the T3 Code server (0.1.11) applies before publishing a
   theme, plus a byte comparison against a fresh render of the source. It is worth running
   before committing: **T3 Code silently drops a file that breaks these rules.**
+- **Generated Rex file**: only the listed keys and `palette = N=color` for ANSI 0-15, each
+  once, plus a byte comparison against a fresh render.
 
 An optional background image (`source/<id>/<id>.jpg`, `.png`, `.webp`, ≤16 MB, not a
 symlink) is copied next to the generated T3 theme. CSS reaches it with
 `var(--theme-background-image)`.
 
 To change a theme, edit `source/<id>/palette.json` or `source/<id>/effects.css`, run
-`npm run build`, and commit both the source and the regenerated `targets/t3` files.
+`npm run build`, and commit both the source and the regenerated target files.
 
 ## Open VSX package
 
@@ -99,10 +104,41 @@ Code workbench colors back into a T3 palette. **Custom T3 CSS does not travel th
 Code theme**, so the marketplace version carries the palette only; copy the JSON files above
 if you want the scanlines and CRT effects.
 
+## Rex
+
+Rex imports Ghostty-style `key = value` theme files; it has no CSS or plugin layer, so only
+the terminal palette travels. The generator maps the 61 palette roles onto the theme keys
+and derives the rest, which is why a palette change updates Rex without touching it:
+
+| Rex key | Palette |
+| --- | --- |
+| `background`, `foreground` | `canvas`, `text` |
+| `cursor-color`, `selection-background` | `terminalCursor`, `terminalSelection` |
+| `cursor-text` | `canvas` |
+| `selection-foreground` | `text` when it stays readable on the selection, else the scene's text color |
+| ANSI 0 | `canvas` darkened toward black (dark palettes), or `textMuted` (light palettes) |
+| ANSI 1, 2, 3 | `error`, `accent`, `warning` |
+| ANSI 4, 5, 6 | fixed blue, magenta and cyan hues, deliberately outside the 61 roles |
+| ANSI 7, 14 | `textMuted` |
+| ANSI 8–13 | ANSI 1–6 shaded 20% toward black on dark palettes, toward white on light ones |
+| ANSI 15 | `text` |
+
+Rex has no roles for blue, magenta, cyan or ANSI brights, so those hues are the one color
+source that does not live in `palette.json`; change them in `tools/lib/themes.mjs`. Rex draws its own window chrome (sidebar, tabs,
+panes) from the palette; it cannot take T3's scanlines and CRT effects.
+
+```sh
+npm run build:rex
+```
+
+Then in Rex: **Settings → Themes → Import Theme** and pick
+`targets/rex/<id>.theme` for dark mode and `targets/rex/<id>-light.theme` for light mode, and
+turn on **Tint with theme** in **Interface → Appearance** to color the app chrome.
+
 ## CI and release
 
 `.github/workflows/test.yaml` validates the palettes, builds every target, checks the
-committed T3 themes are current, and packages the VSIX on every push and pull request.
+committed T3 and Rex themes are current, and packages the VSIX on every push and pull request.
 
 `.github/workflows/release.yaml` (manual **Release** workflow) bumps
 `targets/vscode/package.json`, commits, tags `vX.Y.Z`, creates a GitHub release, and

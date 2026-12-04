@@ -9,6 +9,7 @@
     "build": "node tools/build.mjs",
     "build:t3": "node tools/build-t3.mjs",
     "build:vscode": "node tools/build-vscode.mjs",
+    "build:rex": "node tools/build-rex.mjs",
     "package:vsix": "node tools/package-vsix.mjs",
     "test": "npm run validate && npm run build && npm run package:vsix"
   }

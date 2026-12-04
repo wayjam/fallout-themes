@@ -7,9 +7,13 @@
 
 import { readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
-import { loadSource, sourceDir, targetsDir, themeIds, t3Theme } from "./lib/themes.mjs";
+import { loadSource, rexTheme, sourceDir, targetsDir, themeIds, t3Theme, themeVariants } from "./lib/themes.mjs";
+import { HEX } from "./lib/color.mjs";
 
 const T3_DIR = join(targetsDir, "t3");
+const REX_DIR = join(targetsDir, "rex");
+const REX_KEYS = ["background", "foreground", "cursor-color", "cursor-text", "selection-background", "selection-foreground"];
+const REX_ANSI_COLORS = 16;
 
 const THEME_CSS_MAX_LENGTH = 100_000;
 // 6 bytes per CSS character (worst-case \uXXXX escaping) plus room for colors.
@@ -263,6 +267,48 @@ function findBackground(id) {
   return null;
 }
 
+/**
+ * The Ghostty-style theme file Rex imports. Every color is compared against a
+ * fresh render, which also pins the line shape: "key = value" for the terminal
+ * colors and "palette = N=color" without spaces for ANSI 0-15.
+ */
+function validateRex(variant, fresh) {
+  const errors = [];
+  const path = join(REX_DIR, `${variant.id}.theme`);
+  let raw;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    errors.push(`missing targets/rex/${variant.id}.theme; run npm run build`);
+    return errors;
+  }
+
+  if (raw !== fresh) errors.push(`targets/rex/${variant.id}.theme is stale; run npm run build`);
+
+  const seen = new Set();
+  for (const [line, text] of raw.split("\n").entries()) {
+    if (text === "" || text.startsWith("#")) continue;
+    const ansi = /^palette = (\d+)=(#[0-9a-fA-F]+)$/.exec(text);
+    const entry = ansi ? undefined : /^([a-z-]+) = (#[0-9a-fA-F]+)$/.exec(text);
+    const key = ansi ? `palette ${ansi[1]}` : entry?.[1];
+    const color = ansi?.[2] ?? entry?.[2];
+    if (color === undefined || !HEX.test(color)) {
+      errors.push(`line ${line + 1}: expected "key = #rrggbb" or "palette = N=#rrggbb" without spaces, got "${text}"`);
+    } else if (ansi ? Number(ansi[1]) >= REX_ANSI_COLORS : !REX_KEYS.includes(key)) {
+      errors.push(`line ${line + 1}: ${ansi ? `palette index ${ansi[1]} is outside ANSI 0-15` : `unknown key "${key}"`}`);
+    } else if (seen.has(key)) {
+      errors.push(`line ${line + 1}: "${key}" repeats`);
+    } else {
+      seen.add(key);
+    }
+  }
+  const missing = [...REX_KEYS, ...Array.from({ length: REX_ANSI_COLORS }, (_, index) => `palette ${index}`)];
+  for (const key of missing) if (!seen.has(key)) errors.push(`missing ${key.startsWith("palette") ? `"palette = ${key.slice(8)}=..."` : `"${key}"`}`);
+
+  return errors;
+}
+
 const ids = themeIds();
 
 let failed = 0;
@@ -326,6 +372,10 @@ for (const id of ids) {
     if (error.code === "ENOENT") errors.push("missing targets/t3 file; run npm run build");
     else if (error instanceof SyntaxError) errors.push(`targets/t3 file is invalid JSON (${error.message})`);
     else throw error;
+  }
+
+  for (const variant of themeVariants(id, palette)) {
+    errors.push(...validateRex(variant, rexTheme(id, palette.name, variant)));
   }
 
   for (const warning of warnings) console.warn(`WARN  ${id}: ${warning}`);
