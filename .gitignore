@@ -2,3 +2,4 @@
 node_modules/
 dist/
 targets/vscode/themes/
+targets/paseo/package-lock.json

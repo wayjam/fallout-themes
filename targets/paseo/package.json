@@ -2,22 +2,28 @@
   "name": "fallout-themes",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "description": "Fallout: Vault 33 and Wasteland Pip-Boy color themes for Paseo",
   "license": "MIT",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
     "index.client.tsx",
+    "index.server.ts",
+    "client",
+    "shared",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "node ../../tools/build-paseo.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --import ./tests/register.mjs --test tests/*.test.ts"
   },
   "devDependencies": {
     "@getpaseo/plugin": "^0.17.4",
     "@types/react": "~19.2.0",
+    "happy-dom": "^21.0.4",
     "react": "19.1.0",
     "react-native": "0.81.5",
     "typescript": "^5.9.3"

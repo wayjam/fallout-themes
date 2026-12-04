@@ -17,7 +17,7 @@ source/<id>/palette.json    source of truth: neutral palette, no app-specific fi
 source/<id>/effects.css     T3 Code custom CSS for this theme
 targets/t3/<id>.json        generated T3 Code theme (palette + CSS)
 targets/vscode/             Open VSX extension; themes/*.json are generated
-targets/paseo/              Paseo plugin; index.client.tsx is generated
+targets/paseo/              Paseo plugin; index.client.tsx is generated, client/ is hand-written chrome
 tools/                      validation and one builder per target
 dist/                       packaged VSIX output
 ```
@@ -80,7 +80,8 @@ symlink) is copied next to the generated T3 theme. CSS reaches it with
 
 To change a theme, edit `source/<id>/palette.json` or `source/<id>/effects.css`, run
 `npm run build`, and commit both the source and the regenerated `targets/t3` /
-`targets/paseo/index.client.tsx` files.
+`targets/paseo/index.client.tsx` files. The Paseo window chrome in `targets/paseo/client/`
+is hand-written and is not regenerated.
 
 ## Open VSX package
 
@@ -122,8 +123,13 @@ paseo plugin install ./targets/paseo
 The two themes appear under **Settings → Appearance** as `Fallout: Vault 33`,
 `Fallout: Vault 33 Light`, `Fallout: Wasteland Pip-Boy`, and
 `Fallout: Wasteland Pip-Boy Light`. Paseo expands the palette into its full token set, so
-panels, menus, diffs, status colors, and the terminal follow the theme; the custom CSS
-does not. Plugins are trusted, unsandboxed code and must be enabled on the daemon.
+panels, menus, diffs, status colors, and the terminal follow the theme. On desktop and web
+the plugin also adds window chrome, gated by a CSS style query so it applies only while one
+of these themes is selected: Wasteland gets the Pip-Boy terminal (scanlines, chamfered
+plates, a RobCo caption), Vault 33 gets riveted bulkheads and brass trim. The iOS and
+Android apps get the colors only. The chrome lives in `targets/paseo/client/` and is
+hand-written; `index.client.tsx` is the generated part. Plugins are trusted, unsandboxed
+code and must be enabled on the daemon.
 
 ## CI and release
 

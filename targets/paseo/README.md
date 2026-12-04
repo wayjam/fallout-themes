@@ -5,7 +5,32 @@ The themes appear under **Settings → Appearance**, below the built-in themes.
 
 This is a Paseo plugin. Paseo themes are contributed by plugin code (`client.addTheme`),
 so installation is a plugin install, not a file copy. The palette is expanded by Paseo
-into its full token set; T3 Code's custom CSS (scanlines, CRT glow) does not travel here.
+into its full token set. On desktop and web the plugin also adds window chrome, the way
+the Windows 2000 theme does: a stylesheet gated by a CSS style query on the theme's own
+colors, so it applies only while one of these themes is selected and a theme switch
+removes it without a reload.
+
+## What the chrome changes
+
+Checked against the Paseo 0.17.6 desktop bundle:
+
+- **Fallout: Wasteland Pip-Boy**, dark: phosphor-on-black terminal, CRT scanlines with a
+  slow refresh beam, chamfered armor plating around the sidebar and workspace, a
+  `ROBCO INDUSTRIES` caption, sunken terminal wells for the composer and your prompts,
+  and an amber caret on the selected row.
+- **Fallout: Wasteland Pip-Boy Light**: a Mojave field survey on parchment, olive ink,
+  brass rules and a drafting grid behind the windows.
+- **Fallout: Vault 33**, dark: riveted teal bulkheads with brass trim, an
+  `OVERSEER CONSOLE` caption, enamel nameplates and rounded bakelite controls.
+- **Fallout: Vault 33 Light**: the sunlit atrium, cream enamel and vault-suit blue.
+
+The iOS and Android apps get the colors, the Settings screen (`Settings → Plugins → Fallout Themes`), and the optional Pip-Boy turn-completion audio cue. Window chrome and the procedural Canvas 2D backdrop run on desktop and web only and hook into Paseo's `data-testid` names and ARIA roles, so a Paseo release that renames them can drop parts of it until this plugin follows; the palette keeps working either way. Interface text uses a terminal monospace (Wasteland Dark), field serif (Wasteland Light), or condensed sans (Vault 33) while enabled in plugin settings.
+
+### Features
+
+- **Procedural Canvas 2D backdrop**: Wasteland Dark CRT grid + oscilloscope + V.A.T.S. reticles; Wasteland Light Mojave contours + compass; Vault 33 Dark sonar radar; Vault 33 Light blueprint orbital. Pauses automatically when hidden, idle, or under `prefers-reduced-motion`.
+- **T3-level chrome details**: RobCo memory-dump / green-bar tractor-feed / Pip-Boy Mk V code blocks, inline code badges, blockquotes, tool telemetry badges, streaming block cursor, and themed toasts.
+- **Settings & Command Center**: Configure backdrop, intensity (`subtle` / `balanced` / `immersive`), scanlines, font override, and the optional synthesized Pip-Boy turn-completion chirp (`Cmd+K` → `Fallout Themes: ...`), persisted via Paseo's daemon settings.
 
 ## Install
 
@@ -23,7 +48,7 @@ is what a git install reads, so regenerate and commit it after changing a theme.
 ## Build
 
 ```sh
-npm run build:paseo
+npm run build:paseo   # regenerate index.client.tsx; the chrome in client/ is hand-written
 ```
 
 ## License

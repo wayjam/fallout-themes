@@ -1,5 +1,1 @@
-Adds Fallout: Vault 33 and Fallout: Wasteland Pip-Boy to Paseo appearance settings, each in
-a dark and a light variant. The themes are palettes only: Paseo derives panels, menus,
-diffs, status colors, and the terminal from them. They need a Paseo version that supports
-plugin themes and a daemon with plugins enabled, and they change nothing outside the app's
-appearance settings.
+Adds Fallout: Vault 33 and Fallout: Wasteland Pip-Boy to Paseo appearance settings, each in a dark and a light variant. On desktop and web the themes restyle the window chrome: Vault 33 draws riveted bulkheads, brass trim and an overseer caption, Wasteland draws a Pip-Boy terminal with scanlines, chamfered plates and hazard stripes. The iOS and Android apps get the colors only, which Paseo expands into panels, menus, diffs, status colors and the terminal. The chrome hooks into Paseo's own element names and was checked against Paseo 0.17.6, so a release that renames them can drop parts of it until the plugin follows. Requires a Paseo version that supports plugin themes and a daemon with plugins enabled, and changes nothing outside the app's appearance.

@@ -44,6 +44,10 @@ jobs:
       - name: Check the generated targets are current
         run: git diff --exit-code -- targets/t3 targets/paseo/index.client.tsx
 
+      - name: Test the Paseo window chrome
+        working-directory: targets/paseo
+        run: npm install --no-audit --no-fund && npm test
+
       - name: Package VSIX
         run: npm run package:vsix
 
