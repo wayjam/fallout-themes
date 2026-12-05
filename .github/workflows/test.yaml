@@ -42,7 +42,7 @@ jobs:
         run: npm run build
 
       - name: Check the generated targets are current
-        run: git diff --exit-code -- targets/t3 targets/rex
+        run: git diff --exit-code -- targets/t3 targets/rex targets/ghostty targets/nvim targets/pi
 
       - name: Package VSIX
         run: npm run package:vsix

@@ -7,11 +7,37 @@
 
 import { readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
-import { loadSource, rexTheme, sourceDir, targetsDir, themeIds, t3Theme, themeVariants } from "./lib/themes.mjs";
+import {
+  ghosttyTheme,
+  loadSource,
+  nvimTheme,
+  piTheme,
+  rexTheme,
+  sourceDir,
+  targetsDir,
+  themeIds,
+  t3Theme,
+  themeVariants,
+} from "./lib/themes.mjs";
 import { HEX } from "./lib/color.mjs";
 
 const T3_DIR = join(targetsDir, "t3");
 const REX_DIR = join(targetsDir, "rex");
+const GHOSTTY_DIR = join(targetsDir, "ghostty");
+const NVIM_DIR = join(targetsDir, "nvim", "colors");
+const PI_DIR = join(targetsDir, "pi");
+const PI_REQUIRED_COLORS = [
+  "accent", "border", "borderAccent", "borderMuted", "success", "error", "warning",
+  "muted", "dim", "text", "thinkingText", "selectedBg", "userMessageBg", "userMessageText",
+  "customMessageBg", "customMessageText", "customMessageLabel", "toolPendingBg",
+  "toolSuccessBg", "toolErrorBg", "toolTitle", "toolOutput", "mdHeading", "mdLink",
+  "mdLinkUrl", "mdCode", "mdCodeBlock", "mdCodeBlockBorder", "mdQuote", "mdQuoteBorder",
+  "mdHr", "mdListBullet", "toolDiffAdded", "toolDiffRemoved", "toolDiffContext",
+  "syntaxComment", "syntaxKeyword", "syntaxFunction", "syntaxVariable", "syntaxString",
+  "syntaxNumber", "syntaxType", "syntaxOperator", "syntaxPunctuation", "thinkingOff",
+  "thinkingMinimal", "thinkingLow", "thinkingMedium", "thinkingHigh", "thinkingXhigh",
+  "bashMode",
+];
 const REX_KEYS = ["background", "foreground", "cursor-color", "cursor-text", "selection-background", "selection-foreground"];
 const REX_ANSI_COLORS = 16;
 
@@ -272,19 +298,18 @@ function findBackground(id) {
  * fresh render, which also pins the line shape: "key = value" for the terminal
  * colors and "palette = N=color" without spaces for ANSI 0-15.
  */
-function validateRex(variant, fresh) {
+function validateTerminalTheme(path, label, fresh) {
   const errors = [];
-  const path = join(REX_DIR, `${variant.id}.theme`);
   let raw;
   try {
     raw = readFileSync(path, "utf8");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    errors.push(`missing targets/rex/${variant.id}.theme; run npm run build`);
+    errors.push(`missing ${label}; run npm run build`);
     return errors;
   }
 
-  if (raw !== fresh) errors.push(`targets/rex/${variant.id}.theme is stale; run npm run build`);
+  if (raw !== fresh) errors.push(`${label} is stale; run npm run build`);
 
   const seen = new Set();
   for (const [line, text] of raw.split("\n").entries()) {
@@ -306,6 +331,59 @@ function validateRex(variant, fresh) {
   const missing = [...REX_KEYS, ...Array.from({ length: REX_ANSI_COLORS }, (_, index) => `palette ${index}`)];
   for (const key of missing) if (!seen.has(key)) errors.push(`missing ${key.startsWith("palette") ? `"palette = ${key.slice(8)}=..."` : `"${key}"`}`);
 
+  return errors;
+}
+
+function validateRex(variant, fresh) {
+  return validateTerminalTheme(join(REX_DIR, `${variant.id}.theme`), `targets/rex/${variant.id}.theme`, fresh);
+}
+
+function validateGhostty(variant, fresh) {
+  return validateTerminalTheme(join(GHOSTTY_DIR, variant.id), `targets/ghostty/${variant.id}`, fresh);
+}
+
+function validateNvim(variant, fresh) {
+  const errors = [];
+  const label = `targets/nvim/colors/${variant.id}.lua`;
+  const path = join(NVIM_DIR, `${variant.id}.lua`);
+  let raw;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    errors.push(`missing ${label}; run npm run build`);
+    return errors;
+  }
+  if (raw !== fresh) errors.push(`${label} is stale; run npm run build`);
+  return errors;
+}
+
+function validatePi(variant, freshObj) {
+  const errors = [];
+  const label = `targets/pi/${variant.id}.json`;
+  const path = join(PI_DIR, `${variant.id}.json`);
+  let raw;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    errors.push(`missing ${label}; run npm run build`);
+    return errors;
+  }
+  const expected = `${JSON.stringify(freshObj, null, 2)}\n`;
+  if (raw !== expected) errors.push(`${label} is stale; run npm run build`);
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed.name !== variant.id) errors.push(`${label}: name must match "${variant.id}"`);
+    if (parsed.appearance !== variant.type) errors.push(`${label}: appearance must be "${variant.type}"`);
+    for (const key of PI_REQUIRED_COLORS) {
+      if (!isPlainObject(parsed.colors) || !(key in parsed.colors)) {
+        errors.push(`${label}: missing required color "${key}"`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${label}: invalid JSON (${error.message})`);
+  }
   return errors;
 }
 
@@ -376,6 +454,9 @@ for (const id of ids) {
 
   for (const variant of themeVariants(id, palette)) {
     errors.push(...validateRex(variant, rexTheme(id, palette.name, variant)));
+    errors.push(...validateGhostty(variant, ghosttyTheme(id, palette.name, variant)));
+    errors.push(...validateNvim(variant, nvimTheme(id, palette.name, variant)));
+    errors.push(...validatePi(variant, piTheme(id, palette.name, variant)));
   }
 
   for (const warning of warnings) console.warn(`WARN  ${id}: ${warning}`);

@@ -1,8 +1,8 @@
 # Fallout themes
 
-Two Fallout color themes for [T3 Code](https://t3.codes), for VS Code-compatible editors
-through the Open VSX theme catalog, and for the [Rex](https://www.superlogical.com/rex)
-terminal:
+Two Fallout color themes for [T3 Code](https://t3.codes), VS Code-compatible editors
+(Open VSX), [Rex](https://www.superlogical.com/rex), [Ghostty](https://ghostty.org),
+[Neovim](https://neovim.io), and [pi](https://pi.dev):
 
 | Theme | Id | Look |
 | --- | --- | --- |
@@ -16,10 +16,13 @@ Each theme has a dark base and a light variant.
 ```
 source/<id>/palette.json    source of truth: neutral palette, no app-specific fields
 source/<id>/effects.css     T3 Code custom CSS for this theme
-targets/t3/<id>.json        generated T3 Code theme (palette + CSS)
-targets/vscode/             Open VSX extension; themes/*.json are generated
-targets/rex/<variant>.theme generated Ghostty-style terminal theme
-tools/                      validation and one builder per target
+targets/t3/<id>.json             generated T3 Code theme (palette + CSS)
+targets/vscode/                  Open VSX extension; themes/*.json are generated
+targets/rex/<variant>.theme      generated Rex terminal theme
+targets/ghostty/<variant>        generated Ghostty terminal theme
+targets/nvim/colors/<variant>.lua generated Neovim colorscheme
+targets/pi/<variant>.json        generated pi coding agent theme
+tools/                           validation and one builder per target
 dist/                       packaged VSIX output
 ```
 
@@ -55,10 +58,13 @@ To go back, select any built-in theme (`t3-code`, `t3-chat`, `grove`, `ocean`, `
 
 ```sh
 npm run validate     # source schema + T3 Code rules + generated files are current
-npm run build        # every target: targets/t3, targets/vscode/themes, targets/rex
+npm run build        # every target: t3, vscode, rex, ghostty, nvim, pi
 npm run build:t3     # T3 Code themes only
 npm run build:vscode # VS Code themes only
 npm run build:rex    # Rex themes only
+npm run build:ghostty # Ghostty themes only
+npm run build:nvim   # Neovim colorschemes only
+npm run build:pi     # pi themes only
 npm run package:vsix # dist/wayjam.fallout-themes-<version>.vsix
 npm test             # validate + build + package
 ```
@@ -74,8 +80,10 @@ npm test             # validate + build + package
 - **Generated T3 file**: the rules the T3 Code server (0.1.11) applies before publishing a
   theme, plus a byte comparison against a fresh render of the source. It is worth running
   before committing: **T3 Code silently drops a file that breaks these rules.**
-- **Generated Rex file**: only the listed keys and `palette = N=color` for ANSI 0-15, each
-  once, plus a byte comparison against a fresh render.
+- **Generated Rex / Ghostty files**: only the listed keys and `palette = N=color` for
+  ANSI 0-15, each once, plus a byte comparison against a fresh render.
+- **Generated Neovim / pi files**: byte comparison against a fresh render; pi themes
+  are also checked for `name`, `appearance`, and all 51 required color tokens.
 
 An optional background image (`source/<id>/<id>.jpg`, `.png`, `.webp`, ≤16 MB, not a
 symlink) is copied next to the generated T3 theme. CSS reaches it with
@@ -134,6 +142,52 @@ npm run build:rex
 Then in Rex: **Settings → Themes → Import Theme** and pick
 `targets/rex/<id>.theme` for dark mode and `targets/rex/<id>-light.theme` for light mode, and
 turn on **Tint with theme** in **Interface → Appearance** to color the app chrome.
+
+## Ghostty
+
+Copy or symlink `targets/ghostty/*` into `~/.config/ghostty/themes/`:
+
+```sh
+npm run build:ghostty
+mkdir -p ~/.config/ghostty/themes
+cp targets/ghostty/* ~/.config/ghostty/themes/
+```
+
+Then set `theme` in `~/.config/ghostty/config`:
+
+```ini
+theme = light:fallout-wasteland-light,dark:fallout-wasteland
+```
+
+## Neovim
+
+Copy `targets/nvim/colors/*.lua` into `~/.config/nvim/colors/` or add `targets/nvim` as
+a plugin directory in your plugin manager, then run:
+
+```vim
+colorscheme fallout-wasteland
+```
+
+Light variants are `fallout-wasteland-light` and `fallout-vault-33-light`.
+
+## pi
+
+Copy or symlink `targets/pi/*.json` into `~/.pi/agent/themes/` (or `.pi/themes/` for a
+project):
+
+```sh
+npm run build:pi
+mkdir -p ~/.pi/agent/themes
+cp targets/pi/*.json ~/.pi/agent/themes/
+```
+
+Then pick a theme via `/settings` in pi or set `~/.pi/agent/settings.json`:
+
+```json
+{
+  "theme": "fallout-wasteland-light/fallout-wasteland"
+}
+```
 
 ## CI and release
 
