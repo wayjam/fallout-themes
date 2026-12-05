@@ -1,7 +1,7 @@
 {
   "name": "fallout-themes",
   "displayName": "Fallout Themes",
-  "description": "Fallout: Vault 33 and Wasteland Pip-Boy color themes for T3 Code and other editors that use Open VSX.",
+  "description": "Fallout: Vault 33 and Fallout: Wasteland color themes for T3 Code and other editors that use Open VSX.",
   "version": "0.1.0",
   "publisher": "wayjam",
   "license": "MIT",
@@ -35,12 +35,12 @@
         "path": "./themes/fallout-vault-33-light-color-theme.json"
       },
       {
-        "label": "Fallout: Wasteland Pip-Boy Dark",
+        "label": "Fallout: Wasteland Dark",
         "uiTheme": "vs-dark",
         "path": "./themes/fallout-wasteland-dark-color-theme.json"
       },
       {
-        "label": "Fallout: Wasteland Pip-Boy Light",
+        "label": "Fallout: Wasteland Light",
         "uiTheme": "vs",
         "path": "./themes/fallout-wasteland-light-color-theme.json"
       }

@@ -7,7 +7,7 @@ Two Fallout color themes for [T3 Code](https://t3.codes), VS Code-compatible edi
 | Theme | Id | Look |
 | --- | --- | --- |
 | Fallout: Vault 33 | `fallout-vault-33` | Vault-tec blue steel with Vault 33 gold |
-| Fallout: Wasteland Pip-Boy | `fallout-wasteland` | Pip-Boy green phosphor on wasteland black |
+| Fallout: Wasteland | `fallout-wasteland` | Green phosphor CRT on wasteland black |
 
 Each theme has a dark base and a light variant.
 
@@ -46,7 +46,7 @@ cp targets/t3/fallout-vault-33.json ~/.t3/userdata/themes/
 cp targets/t3/fallout-wasteland.json ~/.t3/userdata/themes/
 ```
 
-Then choose **Fallout: Vault 33** or **Fallout: Wasteland Pip-Boy** in
+Then choose **Fallout: Vault 33** or **Fallout: Wasteland** in
 **Settings → Appearance**, or ask an agent in T3 Code to switch, e.g.
 "switch to the fallout-wasteland theme". On Windows the folder is
 `%USERPROFILE%\.t3\userdata\themes\`.
